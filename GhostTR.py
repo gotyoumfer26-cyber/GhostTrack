@@ -1,5 +1,5 @@
 #!/usr/bin/python
-..................................# << CODE BY HUNX04
+# << CODE BY HUNX04
 # << MAU RECODE ??? IZIN DULU LAH,  MINIMAL TAG AKUN GITHUB MIMIN YANG MENGARAH KE AKUN INI, LEBIH GAMPANG SI PAKE FORK
 # << KALAU DI ATAS TIDAK DI IKUTI MAKA AKAN MENDAPATKAN DOSA KARENA MIMIN GAK IKHLAS
 # “Wahai orang-orang yang beriman! Janganlah kamu saling memakan harta sesamamu dengan jalan yang batil,” (QS. An Nisaa': 29). Rasulullah SAW juga melarang umatnya untuk mengambil hak orang lain tanpa izin.
@@ -40,11 +40,15 @@ def is_option(func):
 # FUNCTIONS FOR MENU
 @is_option
 def IP_Track():
-    ip = input(f"{Wh}\n Enter IP target : {Gr}")  # INPUT IP ADDRESS
-    print()
-    print(f' {Wh}============= {Gr}SHOW INFORMATION IP ADDRESS {Wh}=============')
-    req_api = requests.get(f"http://ipwho.is/{ip}")  # API IPWHOIS.IS
-    ip_data = json.loads(req_api.text)
+    tracer = get_tracer(__name__)
+    with tracer.start_as_current_span('ip_track') as span:
+        ip = input(f"{Wh}\n Enter IP target : {Gr}")  # INPUT IP ADDRESS
+        span.set_attribute('target_ip', ip)
+        print()
+        print(f' {Wh}============= {Gr}SHOW INFORMATION IP ADDRESS {Wh}=============')
+        req_api = requests.get(f"http://ipwho.is/{ip}")  # API IPWHOIS.IS
+        span.set_attribute('api_status', req_api.status_code)
+        ip_data = json.loads(req_api.text)
     time.sleep(2)
     print(f"{Wh}\n IP target       :{Gr}", ip)
     print(f"{Wh} Type IP         :{Gr}", ip_data["type"])
@@ -80,51 +84,57 @@ def IP_Track():
 
 @is_option
 def phoneGW():
-    User_phone = input(
-        f"\n {Wh}Enter phone number target {Gr}Ex [+15805009623 +15802758016] {Wh}: {Gr}")  # INPUT NUMBER PHONE
-    default_region = "ID"  # DEFAULT NEGARA INDONESIA
+    tracer = get_tracer(__name__)
+    with tracer.start_as_current_span('phone_tracker') as span:
+        User_phone = input(
+            f"\n {Wh}Enter phone number target {Gr}Ex [+6281xxxxxxxxx] {Wh}: {Gr}")  # INPUT NUMBER PHONE
+        default_region = "ID"  # DEFAULT NEGARA INDONESIA
 
-    parsed_number = phonenumbers.parse(User_phone, default_region)  # VARIABLE PHONENUMBERS
-    region_code = phonenumbers.region_code_for_number(parsed_number)
-    jenis_provider = carrier.name_for_number(parsed_number, "en")
-    location = geocoder.description_for_number(parsed_number, "id")
-    is_valid_number = phonenumbers.is_valid_number(parsed_number)
-    is_possible_number = phonenumbers.is_possible_number(parsed_number)
-    formatted_number = phonenumbers.format_number(parsed_number, phonenumbers.PhoneNumberFormat.INTERNATIONAL)
-    formatted_number_for_mobile = phonenumbers.format_number_for_mobile_dialing(parsed_number, default_region,
-                                                                                with_formatting=True)
-    number_type = phonenumbers.number_type(parsed_number)
-    timezone1 = timezone.time_zones_for_number(parsed_number)
-    timezoneF = ', '.join(timezone1)
+        parsed_number = phonenumbers.parse(User_phone, default_region)  # VARIABLE PHONENUMBERS
+        span.set_attribute('country_code', parsed_number.country_code)
+        region_code = phonenumbers.region_code_for_number(parsed_number)
+        jenis_provider = carrier.name_for_number(parsed_number, "en")
+        location = geocoder.description_for_number(parsed_number, "id")
+        is_valid_number = phonenumbers.is_valid_number(parsed_number)
+        is_possible_number = phonenumbers.is_possible_number(parsed_number)
+        formatted_number = phonenumbers.format_number(parsed_number, phonenumbers.PhoneNumberFormat.INTERNATIONAL)
+        formatted_number_for_mobile = phonenumbers.format_number_for_mobile_dialing(parsed_number, default_region,
+                                                                                    with_formatting=True)
+        number_type = phonenumbers.number_type(parsed_number)
+        timezone1 = timezone.time_zones_for_number(parsed_number)
+        timezoneF = ', '.join(timezone1)
 
-    print(f"\n {Wh}========== {Gr}SHOW INFORMATION PHONE NUMBERS {Wh}==========")
-    print(f"\n {Wh}Location             :{Gr} {location}")
-    print(f" {Wh}Region Code          :{Gr} {region_code}")
-    print(f" {Wh}Timezone             :{Gr} {timezoneF}")
-    print(f" {Wh}Operator             :{Gr} {jenis_provider}")
-    print(f" {Wh}Valid number         :{Gr} {is_valid_number}")
-    print(f" {Wh}Possible number      :{Gr} {is_possible_number}")
-    print(f" {Wh}International format :{Gr} {formatted_number}")
-    print(f" {Wh}Mobile format        :{Gr} {formatted_number_for_mobile}")
-    print(f" {Wh}Original number      :{Gr} {parsed_number.national_number}")
-    print(
-        f" {Wh}E.164 format         :{Gr} {phonenumbers.format_number(parsed_number, phonenumbers.PhoneNumberFormat.E164)}")
-    print(f" {Wh}Country code         :{Gr} {parsed_number.country_code}")
-    print(f" {Wh}Local number         :{Gr} {parsed_number.national_number}")
-    if number_type == phonenumbers.PhoneNumberType.MOBILE:
-        print(f" {Wh}Type                 :{Gr} This is a mobile number")
-    elif number_type == phonenumbers.PhoneNumberType.FIXED_LINE:
-        print(f" {Wh}Type                 :{Gr} This is a fixed-line number")
-    else:
-        print(f" {Wh}Type                 :{Gr} This is another type of number")
+        print(f"\n {Wh}========== {Gr}SHOW INFORMATION PHONE NUMBERS {Wh}==========")
+        print(f"\n {Wh}Location             :{Gr} {location}")
+        print(f" {Wh}Region Code          :{Gr} {region_code}")
+        print(f" {Wh}Timezone             :{Gr} {timezoneF}")
+        print(f" {Wh}Operator             :{Gr} {jenis_provider}")
+        print(f" {Wh}Valid number         :{Gr} {is_valid_number}")
+        print(f" {Wh}Possible number      :{Gr} {is_possible_number}")
+        print(f" {Wh}International format :{Gr} {formatted_number}")
+        print(f" {Wh}Mobile format        :{Gr} {formatted_number_for_mobile}")
+        print(f" {Wh}Original number      :{Gr} {parsed_number.national_number}")
+        print(
+            f" {Wh}E.164 format         :{Gr} {phonenumbers.format_number(parsed_number, phonenumbers.PhoneNumberFormat.E164)}")
+        print(f" {Wh}Country code         :{Gr} {parsed_number.country_code}")
+        print(f" {Wh}Local number         :{Gr} {parsed_number.national_number}")
+        if number_type == phonenumbers.PhoneNumberType.MOBILE:
+            print(f" {Wh}Type                 :{Gr} This is a mobile number")
+        elif number_type == phonenumbers.PhoneNumberType.FIXED_LINE:
+            print(f" {Wh}Type                 :{Gr} This is a fixed-line number")
+        else:
+            print(f" {Wh}Type                 :{Gr} This is another type of number")
 
 
 @is_option
 def TrackLu():
-    try:
-        username = input(f"\n {Wh}Enter Username : {Gr}")
-        results = {}
-        social_media = [
+    tracer = get_tracer(__name__)
+    with tracer.start_as_current_span('username_tracker') as span:
+        try:
+            username = input(f"\n {Wh}Enter Username : {Gr}")
+            span.set_attribute('target_username', username)
+            results = {}
+            social_media = [
             {"url": "https://www.facebook.com/{}", "name": "Facebook"},
             {"url": "https://www.twitter.com/{}", "name": "Twitter"},
             {"url": "https://www.instagram.com/{}", "name": "Instagram"},
@@ -150,16 +160,16 @@ def TrackLu():
             {"url": "https://www.telegram.me/{}", "name": "Telegram"},
             {"url": "https://www.weheartit.com/{}", "name": "We Heart It"}
         ]
-        for site in social_media:
-            url = site['url'].format(username)
-            response = requests.get(url)
-            if response.status_code == 200:
-                results[site['name']] = url
-            else:
-                results[site['name']] = (f"{Ye}Username not found {Ye}!")
-    except Exception as e:
-        print(f"{Re}Error : {e}")
-        return
+            for site in social_media:
+                url = site['url'].format(username)
+                response = requests.get(url)
+                if response.status_code == 200:
+                    results[site['name']] = url
+                else:
+                    results[site['name']] = (f"{Ye}Username not found {Ye}!")
+        except Exception as e:
+            print(f"{Re}Error : {e}")
+            return
 
     print(f"\n {Wh}========== {Gr}SHOW INFORMATION USERNAME {Wh}==========")
     print()
@@ -169,8 +179,12 @@ def TrackLu():
 
 @is_option
 def showIP():
-    respone = requests.get('https://api.ipify.org/')
-    Show_IP = respone.text
+    tracer = get_tracer(__name__)
+    with tracer.start_as_current_span('show_ip') as span:
+        respone = requests.get('https://api.ipify.org/')
+        span.set_attribute('api_status', respone.status_code)
+        Show_IP = respone.text
+        span.set_attribute('public_ip', Show_IP)
 
     print(f"\n {Wh}========== {Gr}SHOW INFORMATION YOUR IP {Wh}==========")
     print(f"\n {Wh}[{Gr} + {Wh}] Your IP Adrress : {Gr}{Show_IP}")
